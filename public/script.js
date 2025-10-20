@@ -3,6 +3,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const saveOrderBtn = document.getElementById('save-order-btn');
     const pathInput = document.getElementById('path-input');
     const loadImagesBtn = document.getElementById('load-images-btn');
+    const toggleNamesCheckbox = document.getElementById('toggle-names');
 
     // Función para cargar las imágenes en la galería
     async function loadImages(directoryPath) {
@@ -30,6 +31,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 gallery.appendChild(item);
             });
+            // Aplicar el estado inicial del checkbox después de cargar las imágenes
+            if (!toggleNamesCheckbox.checked) {
+                gallery.classList.add('hide-filenames');
+            } else {
+                gallery.classList.remove('hide-filenames');
+            }
+
         } catch (error) {
             console.error('Error:', error);
             gallery.innerHTML = '<p>Error al cargar las imágenes. Asegúrate de que el servidor está funcionando y la ruta es correcta.</p>';
@@ -49,6 +57,15 @@ document.addEventListener('DOMContentLoaded', () => {
             loadImages(directoryPath);
         } else {
             alert('Por favor, ingresa una ruta a la carpeta de imágenes.');
+        }
+    });
+
+    // Event listener para el checkbox de mostrar/ocultar nombres
+    toggleNamesCheckbox.addEventListener('change', () => {
+        if (!toggleNamesCheckbox.checked) {
+            gallery.classList.add('hide-filenames');
+        } else {
+            gallery.classList.remove('hide-filenames');
         }
     });
 

@@ -10,13 +10,18 @@
     <h1>Organizador de Fotos</h1>
     <p>Arrastra y suelta las imágenes para ordenarlas. Luego, haz clic en "Guardar Orden".</p>
     
-    <div class="path-container">
+    <div class="controls">
         <input type="text" id="path-input" placeholder="Ingresa la ruta a la carpeta de imágenes">
         <button id="load-images-btn">Cargar Imágenes</button>
+        <label for="toggle-names">
+            <input type="checkbox" id="toggle-names" checked> Mostrar Nombres
+        </label>
     </div>
 
     <div id="gallery" class="gallery-container"></div>
-    <button id="save-order-btn">Guardar Orden</button>
+    <div class="controls">
+        <button id="save-order-btn">Guardar Orden</button>
+    </div>
 
     <!-- SortableJS desde CDN -->
     <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>

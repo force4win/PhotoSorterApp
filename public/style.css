@@ -37,16 +37,20 @@ h1 {
 
 .controls button {
     padding: 10px 15px;
-    background-color: #007bff;
+    background-color: #0056b3; /* Darker blue */
     color: white;
     border: none;
     border-radius: 4px;
     cursor: pointer;
-    transition: background-color 0.2s;
+    transition: background-color 0.3s ease, transform 0.2s ease, box-shadow 0.2s ease;
+    font-weight: bold;
+    box-shadow: 0 4px 8px rgba(0, 86, 179, 0.3); /* More prominent shadow */
 }
 
 .controls button:hover {
-    background-color: #0056b3;
+    background-color: #007bff; /* More vibrant blue on hover */
+    transform: translateY(-3px); /* Slightly more lift */
+    box-shadow: 0 6px 12px rgba(0, 123, 255, 0.4);
 }
 
 /* Estilos de la galería */
@@ -104,4 +108,9 @@ h1 {
     bottom: 5px;
     left: 50%;
     transform: translateX(-50%);
+}
+
+/* Estilos para ocultar los nombres de archivo */
+#gallery.hide-filenames .image-filename {
+    display: none;
 }
