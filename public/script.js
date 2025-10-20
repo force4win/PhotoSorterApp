@@ -85,12 +85,18 @@ document.addEventListener('DOMContentLoaded', () => {
     // Event listeners para el modal
     closeButton.addEventListener('click', () => {
         imageModal.style.display = 'none';
+        fullImage.classList.remove('modal-content-fullscreen'); // Reset size when closing
     });
 
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && imageModal.style.display === 'flex') {
             imageModal.style.display = 'none';
+            fullImage.classList.remove('modal-content-fullscreen'); // Reset size when closing
         }
+    });
+
+    fullImage.addEventListener('click', () => {
+        fullImage.classList.toggle('modal-content-fullscreen');
     });
 
     // Event listener para el botón de guardar

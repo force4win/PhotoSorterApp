@@ -138,6 +138,13 @@ h1 {
     object-fit: contain; /* Asegura que la imagen se ajuste sin recortarse */
 }
 
+.modal-content-fullscreen {
+    width: 100%;
+    height: 100%;
+    object-fit: contain; /* Asegura que la imagen se ajuste sin recortarse */
+    cursor: zoom-out; /* Indica que se puede reducir */
+}
+
 .close-button {
     position: absolute;
     top: 15px;
