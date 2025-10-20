@@ -2,8 +2,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const gallery = document.getElementById('gallery');
     const saveOrderBtn = document.getElementById('save-order-btn');
     const pathInput = document.getElementById('path-input');
-    const loadImagesBtn = document.getElementById('load-images-btn'); // Added this line
+    const loadImagesBtn = document.getElementById('load-images-btn');
     const toggleNamesCheckbox = document.getElementById('toggle-names');
+    const browseFolderBtn = document.getElementById('browse-folder-btn'); // New reference
 
     // Referencias a elementos del modal
     const imageModal = document.getElementById('image-modal');
@@ -67,8 +68,14 @@ document.addEventListener('DOMContentLoaded', () => {
         const directoryPath = pathInput.value;
         if (directoryPath) {
             loadImages(directoryPath);
-        } else {
-            alert('Por favor, ingresa una ruta a la carpeta de imágenes.');
+        }
+    });
+
+    // Event listener for the browse folder button
+    browseFolderBtn.addEventListener('click', async () => {
+        const selectedPath = await window.electronAPI.selectFolder();
+        if (selectedPath) {
+            pathInput.value = selectedPath;
         }
     });
 

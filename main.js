@@ -1,4 +1,4 @@
-const { app, BrowserWindow } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog } = require('electron'); // Added ipcMain, dialog
 const path = require('path');
 const { fork } = require('child_process');
 
@@ -9,21 +9,18 @@ function createWindow() {
     width: 1000,
     height: 800,
     webPreferences: {
-      preload: path.join(__dirname, 'preload.js'), // We'll create this if needed, for now it's a placeholder
-      nodeIntegration: false, // Keep false for security
-      contextIsolation: true, // Keep true for security
+      preload: path.join(__dirname, 'preload.js'), // This is now active
+      nodeIntegration: false,
+      contextIsolation: true,
     },
   });
 
-  // Load the frontend (your public/index.html)
   win.loadFile(path.join(__dirname, 'public', 'index.html'));
 
-  // Open the DevTools.
-  // win.webContents.openDevTools();
+  // win.webContents.openDevTools(); // Uncomment for debugging
 }
 
 function startServer() {
-  // Start your Node.js server.js as a child process
   serverProcess = fork(path.join(__dirname, 'server.js'));
 
   serverProcess.on('message', (message) => {
@@ -40,8 +37,8 @@ function startServer() {
 }
 
 app.whenReady().then(() => {
-  startServer(); // Start the backend server
-  createWindow(); // Create the Electron window
+  startServer();
+  createWindow();
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) {
@@ -57,8 +54,19 @@ app.on('window-all-closed', () => {
 });
 
 app.on('will-quit', () => {
-  // Ensure the server process is killed when the app quits
   if (serverProcess && !serverProcess.killed) {
     serverProcess.kill();
+  }
+});
+
+// IPC listener for opening directory dialog
+ipcMain.handle('dialog:openDirectory', async () => {
+  const { canceled, filePaths } = await dialog.showOpenDialog({
+    properties: ['openDirectory']
+  });
+  if (canceled) {
+    return null;
+  } else {
+    return filePaths[0];
   }
 });
