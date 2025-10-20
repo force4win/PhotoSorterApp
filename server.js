@@ -46,6 +46,22 @@ app.get('/api/images', async (req, res) => {
         const files = await fsPromises.readdir(dirPath);
         const imageFiles = files.filter(file => /\.(jpg|jpeg|png|gif)$/i.test(file));
 
+        // Cleanup orphaned thumbnails
+        try {
+            const existingThumbnails = await fsPromises.readdir(thumbnailDirPath);
+            const fullImageFilenames = new Set(imageFiles);
+
+            await Promise.all(existingThumbnails.map(async thumbFile => {
+                if (!fullImageFilenames.has(thumbFile)) {
+                    const orphanedThumbnailPath = path.join(thumbnailDirPath, thumbFile);
+                    console.log(`Deleting orphaned thumbnail: ${orphanedThumbnailPath}`);
+                    await fsPromises.unlink(orphanedThumbnailPath);
+                }
+            }));
+        } catch (cleanupError) {
+            console.warn('Could not perform thumbnail cleanup (e.g., directory not found yet):', cleanupError.message);
+        }
+
         console.log('Received dirPath:', dirPath);
         console.log('Found imageFiles:', imageFiles);
 
@@ -66,7 +82,7 @@ app.get('/api/images', async (req, res) => {
                 if (error.code === 'ENOENT') {
                     console.log(`Generating thumbnail for: ${file}`);
                     await sharp(fullImagePath)
-                        .resize(150, 150, { fit: sharp.fit.inside, withoutEnlargement: true })
+                        .resize(300, 300, { fit: sharp.fit.inside, withoutEnlargement: true })
                         .toFile(thumbnailPath);
                 } else {
                     console.error(`Error accessing thumbnail for ${file}:`, error);
