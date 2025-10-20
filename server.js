@@ -1,10 +1,28 @@
 const express = require('express');
 const path = require('path');
 const fs = require('fs');
+const fsPromises = require('fs/promises'); // Import fs/promises for async operations
+const sharp = require('sharp'); // Import sharp
 
 const app = express();
 const port = 3000;
 const imagesDir = path.join(__dirname, 'images');
+
+// Function to ensure the thumbnails directory exists
+async function ensureThumbnailDirectory(imageDirPath) {
+    const thumbnailDirPath = path.join(imageDirPath, 'thumbnails');
+    try {
+        await fsPromises.access(thumbnailDirPath);
+    } catch (error) {
+        if (error.code === 'ENOENT') {
+            console.log(`Creating thumbnails directory: ${thumbnailDirPath}`);
+            await fsPromises.mkdir(thumbnailDirPath, { recursive: true });
+        } else {
+            console.error(`Error accessing or creating thumbnail directory: ${error}`);
+            throw error;
+        }
+    }
+}
 
 // Middleware para parsear JSON que envía el frontend
 app.use(express.json());
@@ -15,27 +33,56 @@ app.use(express.static(path.join(__dirname, 'public')));
 app.use('/images', express.static(imagesDir));
 
 // Endpoint de API para obtener la lista de imágenes
-app.get('/api/images', (req, res) => {
+app.get('/api/images', async (req, res) => {
     const dirPath = req.query.dir;
     if (!dirPath) {
         return res.status(400).json({ error: 'La ruta del directorio es obligatoria.' });
     }
 
-    fs.readdir(dirPath, (err, files) => {
-        if (err) {
-            console.error('Error al leer el directorio:', err);
-            return res.status(500).json({ error: 'No se pudo leer el directorio de imágenes.' });
-        }
+    try {
+        await ensureThumbnailDirectory(dirPath);
+        const thumbnailDirPath = path.join(dirPath, 'thumbnails');
+
+        const files = await fsPromises.readdir(dirPath);
         const imageFiles = files.filter(file => /\.(jpg|jpeg|png|gif)$/i.test(file));
+
         console.log('Received dirPath:', dirPath);
         console.log('Found imageFiles:', imageFiles);
+
         imageFiles.sort((a, b) => {
             const numA = parseInt(a.match(/^(\d+)/)?.[1] || '0', 10);
             const numB = parseInt(b.match(/^(\d+)/)?.[1] || '0', 10);
             return numA - numB;
         });
-        res.json(imageFiles);
-    });
+
+        const imagesData = await Promise.all(imageFiles.map(async file => {
+            const fullImagePath = path.join(dirPath, file);
+            const thumbnailPath = path.join(thumbnailDirPath, file);
+
+            // Check if thumbnail exists, if not, generate it
+            try {
+                await fsPromises.access(thumbnailPath);
+            } catch (error) {
+                if (error.code === 'ENOENT') {
+                    console.log(`Generating thumbnail for: ${file}`);
+                    await sharp(fullImagePath)
+                        .resize(150, 150, { fit: sharp.fit.inside, withoutEnlargement: true })
+                        .toFile(thumbnailPath);
+                } else {
+                    console.error(`Error accessing thumbnail for ${file}:`, error);
+                }
+            }
+
+            const fullImageUrl = `/api/image?dir=${encodeURIComponent(dirPath)}&filename=${encodeURIComponent(file)}&t=${new Date().getTime()}`;
+            const thumbnailUrl = `/api/image?dir=${encodeURIComponent(thumbnailDirPath)}&filename=${encodeURIComponent(file)}&t=${new Date().getTime()}`;
+            return { filename: file, fullImageUrl, thumbnailUrl };
+        }));
+
+        res.json(imagesData);
+    } catch (err) {
+        console.error('Error al procesar imágenes:', err);
+        return res.status(500).json({ error: 'No se pudieron procesar las imágenes.' });
+    }
 });
 
 // Endpoint para servir una imagen específica

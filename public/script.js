@@ -21,26 +21,25 @@ document.addEventListener('DOMContentLoaded', () => {
 
             gallery.innerHTML = ''; // Limpiar la galería antes de agregar nuevas imágenes
 
-            imageFiles.forEach(file => {
+            imageFiles.forEach(imageData => {
                 const item = document.createElement('div');
                 item.className = 'gallery-item';
-                // Se añade un timestamp para evitar problemas de caché del navegador al recargar
-                const imageUrl = `/api/image?dir=${encodeURIComponent(directoryPath)}&filename=${encodeURIComponent(file)}&t=${new Date().getTime()}`;
-                item.style.backgroundImage = `url('${imageUrl}')`;
-                // Guardar el nombre del archivo en un un atributo de datos para usarlo después
-                item.dataset.filename = file;
-                item.dataset.imageUrl = imageUrl; // Guardar la URL completa para el modal
+                // Usar thumbnailUrl para la vista de galería
+                item.style.backgroundImage = `url('${imageData.thumbnailUrl}')`;
+                // Guardar el nombre del archivo y la URL completa para el modal
+                item.dataset.filename = imageData.filename;
+                item.dataset.fullImageUrl = imageData.fullImageUrl; // Guardar la URL completa para el modal
 
                 const filenameDisplay = document.createElement('div');
                 filenameDisplay.className = 'image-filename';
-                filenameDisplay.textContent = file;
+                filenameDisplay.textContent = imageData.filename;
                 item.appendChild(filenameDisplay);
 
                 gallery.appendChild(item);
 
                 // Event listener para doble clic en la imagen
                 item.addEventListener('dblclick', () => {
-                    fullImage.src = item.dataset.imageUrl;
+                    fullImage.src = item.dataset.fullImageUrl;
                     imageModal.style.display = 'flex'; // Mostrar el modal
                 });
             });
