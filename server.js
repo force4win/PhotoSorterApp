@@ -1,0 +1,122 @@
+const express = require('express');
+const path = require('path');
+const fs = require('fs');
+
+const app = express();
+const port = 3000;
+const imagesDir = path.join(__dirname, 'images');
+
+// Middleware para parsear JSON que envía el frontend
+app.use(express.json());
+
+// Servir archivos estáticos desde la carpeta 'public'
+app.use(express.static(path.join(__dirname, 'public')));
+// Servir las imágenes desde la carpeta 'images'
+app.use('/images', express.static(imagesDir));
+
+// Endpoint de API para obtener la lista de imágenes
+app.get('/api/images', (req, res) => {
+    const dirPath = req.query.dir;
+    if (!dirPath) {
+        return res.status(400).json({ error: 'La ruta del directorio es obligatoria.' });
+    }
+
+    fs.readdir(dirPath, (err, files) => {
+        if (err) {
+            console.error('Error al leer el directorio:', err);
+            return res.status(500).json({ error: 'No se pudo leer el directorio de imágenes.' });
+        }
+        const imageFiles = files.filter(file => /\.(jpg|jpeg|png|gif)$/i.test(file));
+        imageFiles.sort((a, b) => {
+            const numA = parseInt(a.match(/^(\d+)/)?.[1] || '0', 10);
+            const numB = parseInt(b.match(/^(\d+)/)?.[1] || '0', 10);
+            return numA - numB;
+        });
+        res.json(imageFiles);
+    });
+});
+
+// Endpoint para servir una imagen específica
+app.get('/api/image', (req, res) => {
+    const { dir, filename } = req.query;
+    if (!dir || !filename) {
+        return res.status(400).json({ error: 'Faltan los parámetros de directorio o nombre de archivo.' });
+    }
+
+    const imagePath = path.join(dir, filename);
+
+    // Validar que la ruta de la imagen esté dentro de una carpeta permitida si es necesario
+    // Por simplicidad, aquí se confía en la ruta, pero en producción se necesita más seguridad.
+
+    fs.access(imagePath, fs.constants.F_OK, (err) => {
+        if (err) {
+            return res.status(404).send('Imagen no encontrada.');
+        }
+        res.sendFile(imagePath);
+    });
+});
+
+
+// Endpoint para guardar el nuevo orden
+app.post('/api/save-order', (req, res) => {
+    const { orderedFiles, directoryPath } = req.body;
+
+    if (!orderedFiles || !Array.isArray(orderedFiles) || !directoryPath) {
+        return res.status(400).json({ error: 'La lista de archivos o la ruta del directorio es inválida.' });
+    }
+
+    const tempOperations = [];
+    const finalOperations = [];
+
+    orderedFiles.forEach((file, index) => {
+        const oldPath = path.join(directoryPath, file);
+        const tempName = `${Date.now()}_${index}_${file}`;
+        const tempPath = path.join(directoryPath, tempName);
+        tempOperations.push({ old: oldPath, new: tempPath, finalName: file });
+    });
+
+    tempOperations.forEach((op, index) => {
+        const cleanName = op.finalName.replace(/^\d+_/,'');
+        const finalName = `${String(index + 1).padStart(2, '0')}_${cleanName}`;
+        const finalPath = path.join(directoryPath, finalName);
+        finalOperations.push({ old: op.new, new: finalPath });
+    });
+
+  // Función para ejecutar una lista de operaciones de renombrado en serie
+  const executeRenames = (operations, onComplete) => {
+    const next = () => {
+      if (operations.length === 0) {
+        if (onComplete) onComplete();
+        return;
+      }
+      const op = operations.shift();
+      fs.rename(op.old, op.new, (err) => {
+        if (err) {
+          // Si el archivo no existe, puede que ya se haya procesado, continuamos
+          if (err.code === 'ENOENT') {
+            next();
+            return;
+          }
+          console.error(`Error al renombrar ${op.old} a ${op.new}:`, err);
+          // Detener en caso de otro error
+          return res.status(500).json({ error: 'Ocurrió un error al renombrar los archivos.' });
+        }
+        next();
+      });
+    };
+    next();
+  };
+
+  // Ejecutar primero los renombrados a temporal, y luego a final
+  executeRenames(tempOperations, () => {
+    executeRenames(finalOperations, () => {
+      res.json({ success: true, message: 'Orden guardado correctamente.' });
+    });
+  });
+});
+
+
+// Iniciar el servidor
+app.listen(port, () => {
+  console.log(`Servidor escuchando en http://localhost:${port}`);
+});

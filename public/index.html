@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Organizador de Fotos</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <h1>Organizador de Fotos</h1>
+    <p>Arrastra y suelta las imágenes para ordenarlas. Luego, haz clic en "Guardar Orden".</p>
+    
+    <div class="path-container">
+        <input type="text" id="path-input" placeholder="Ingresa la ruta a la carpeta de imágenes">
+        <button id="load-images-btn">Cargar Imágenes</button>
+    </div>
+
+    <div id="gallery" class="gallery-container"></div>
+    <button id="save-order-btn">Guardar Orden</button>
+
+    <!-- SortableJS desde CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>

@@ -1,0 +1,88 @@
+document.addEventListener('DOMContentLoaded', () => {
+    const gallery = document.getElementById('gallery');
+    const saveOrderBtn = document.getElementById('save-order-btn');
+    const pathInput = document.getElementById('path-input');
+    const loadImagesBtn = document.getElementById('load-images-btn');
+
+    // Función para cargar las imágenes en la galería
+    async function loadImages(directoryPath) {
+        try {
+            const response = await fetch(`/api/images?dir=${encodeURIComponent(directoryPath)}`);
+            if (!response.ok) {
+                throw new Error('No se pudieron cargar las imágenes.');
+            }
+            const imageFiles = await response.json();
+
+            gallery.innerHTML = ''; // Limpiar la galería antes de agregar nuevas imágenes
+
+            imageFiles.forEach(file => {
+                const item = document.createElement('div');
+                item.className = 'gallery-item';
+                // Se añade un timestamp para evitar problemas de caché del navegador al recargar
+                item.style.backgroundImage = `url('/api/image?dir=${encodeURIComponent(directoryPath)}&filename=${encodeURIComponent(file)}&t=${new Date().getTime()}')`;
+                // Guardar el nombre del archivo en un un atributo de datos para usarlo después
+                item.dataset.filename = file;
+
+                const filenameDisplay = document.createElement('div');
+                filenameDisplay.className = 'image-filename';
+                filenameDisplay.textContent = file;
+                item.appendChild(filenameDisplay);
+
+                gallery.appendChild(item);
+            });
+        } catch (error) {
+            console.error('Error:', error);
+            gallery.innerHTML = '<p>Error al cargar las imágenes. Asegúrate de que el servidor está funcionando y la ruta es correcta.</p>';
+        }
+    }
+
+    // Inicializa SortableJS para permitir arrastrar y soltar
+    new Sortable(gallery, {
+        animation: 150, // Animación suave al mover elementos
+        ghostClass: 'sortable-ghost' // Clase CSS para el elemento "fantasma" que se arrastra
+    });
+
+    // Event listener para el botón de cargar imágenes
+    loadImagesBtn.addEventListener('click', () => {
+        const directoryPath = pathInput.value;
+        if (directoryPath) {
+            loadImages(directoryPath);
+        } else {
+            alert('Por favor, ingresa una ruta a la carpeta de imágenes.');
+        }
+    });
+
+    // Event listener para el botón de guardar
+    saveOrderBtn.addEventListener('click', async () => {
+        const items = gallery.querySelectorAll('.gallery-item');
+        const orderedFiles = Array.from(items).map(item => item.dataset.filename);
+        const directoryPath = pathInput.value;
+
+        if (!directoryPath) {
+            alert('Por favor, ingresa una ruta a la carpeta de imágenes antes de guardar.');
+            return;
+        }
+
+        try {
+            const response = await fetch('/api/save-order', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ orderedFiles, directoryPath }),
+            });
+
+            const result = await response.json();
+
+            if (result.success) {
+                alert('¡Orden guardado con éxito!');
+                loadImages(directoryPath); // Recargar la galería para mostrar los nuevos nombres
+            } else {
+                throw new Error(result.error || 'Error desconocido al guardar el orden.');
+            }
+        } catch (error) {
+            console.error('Error al guardar:', error);
+            alert(`Error al guardar el orden: ${error.message}`);
+        }
+    });
+});
