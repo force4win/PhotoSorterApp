@@ -13,7 +13,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Función para cargar las imágenes en la galería
     async function loadImages(directoryPath) {
         try {
-            const response = await fetch(`/api/images?dir=${encodeURIComponent(directoryPath)}`);
+            const response = await fetch(`http://localhost:3000/api/images?dir=${encodeURIComponent(directoryPath)}`);
             if (!response.ok) {
                 throw new Error('No se pudieron cargar las imágenes.');
             }
@@ -110,7 +110,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         try {
-            const response = await fetch('/api/save-order', {
+            const response = await fetch('http://localhost:3000/api/save-order', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',

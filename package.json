@@ -1,9 +1,11 @@
 {
   "name": "photosorterapp",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "A desktop application to sort and manage photos.",
+  "main": "main.js",
   "scripts": {
+    "start": "electron .",
+    "build": "electron-builder",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],
@@ -13,5 +15,32 @@
   "dependencies": {
     "express": "^5.1.0",
     "sharp": "^0.34.4"
+  },
+  "devDependencies": {
+    "electron": "^38.3.0",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.yourcompany.photosorter",
+    "productName": "PhotoSorter",
+    "files": [
+      "main.js",
+      "server.js",
+      "package.json",
+      "public/**/*",
+      "node_modules/**/*"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": "nsis"
+    },
+    "linux": {
+      "target": "AppImage"
+    },
+    "mac": {
+      "target": "dmg"
+    }
   }
 }

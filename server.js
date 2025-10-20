@@ -89,8 +89,8 @@ app.get('/api/images', async (req, res) => {
                 }
             }
 
-            const fullImageUrl = `/api/image?dir=${encodeURIComponent(dirPath)}&filename=${encodeURIComponent(file)}&t=${new Date().getTime()}`;
-            const thumbnailUrl = `/api/image?dir=${encodeURIComponent(thumbnailDirPath)}&filename=${encodeURIComponent(file)}&t=${new Date().getTime()}`;
+            const fullImageUrl = `http://localhost:3000/api/image?dir=${encodeURIComponent(dirPath)}&filename=${encodeURIComponent(file)}&t=${new Date().getTime()}`;
+            const thumbnailUrl = `http://localhost:3000/api/image?dir=${encodeURIComponent(thumbnailDirPath)}&filename=${encodeURIComponent(file)}&t=${new Date().getTime()}`;
             return { filename: file, fullImageUrl, thumbnailUrl };
         }));
 
@@ -105,16 +105,19 @@ app.get('/api/images', async (req, res) => {
 app.get('/api/image', (req, res) => {
     const { dir, filename } = req.query;
     if (!dir || !filename) {
+        console.error('[/api/image] Faltan los parámetros de directorio o nombre de archivo.');
         return res.status(400).json({ error: 'Faltan los parámetros de directorio o nombre de archivo.' });
     }
 
     const imagePath = path.join(dir, filename);
+    console.log('[/api/image] Attempting to serve image from path:', imagePath);
 
     // Validar que la ruta de la imagen esté dentro de una carpeta permitida si es necesario
     // Por simplicidad, aquí se confía en la ruta, pero en producción se necesita más seguridad.
 
     fs.access(imagePath, fs.constants.F_OK, (err) => {
         if (err) {
+            console.error('[/api/image] Error accessing image at path:', imagePath, 'Error:', err);
             return res.status(404).send('Imagen no encontrada.');
         }
         res.sendFile(imagePath);
