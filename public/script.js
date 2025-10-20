@@ -2,8 +2,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const gallery = document.getElementById('gallery');
     const saveOrderBtn = document.getElementById('save-order-btn');
     const pathInput = document.getElementById('path-input');
-    const loadImagesBtn = document.getElementById('load-images-btn');
+    const loadImagesBtn = document.getElementById('load-images-btn'); // Added this line
     const toggleNamesCheckbox = document.getElementById('toggle-names');
+
+    // Referencias a elementos del modal
+    const imageModal = document.getElementById('image-modal');
+    const fullImage = document.getElementById('full-image');
+    const closeButton = document.querySelector('.close-button');
 
     // Función para cargar las imágenes en la galería
     async function loadImages(directoryPath) {
@@ -20,9 +25,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 const item = document.createElement('div');
                 item.className = 'gallery-item';
                 // Se añade un timestamp para evitar problemas de caché del navegador al recargar
-                item.style.backgroundImage = `url('/api/image?dir=${encodeURIComponent(directoryPath)}&filename=${encodeURIComponent(file)}&t=${new Date().getTime()}')`;
+                const imageUrl = `/api/image?dir=${encodeURIComponent(directoryPath)}&filename=${encodeURIComponent(file)}&t=${new Date().getTime()}`;
+                item.style.backgroundImage = `url('${imageUrl}')`;
                 // Guardar el nombre del archivo en un un atributo de datos para usarlo después
                 item.dataset.filename = file;
+                item.dataset.imageUrl = imageUrl; // Guardar la URL completa para el modal
 
                 const filenameDisplay = document.createElement('div');
                 filenameDisplay.className = 'image-filename';
@@ -30,6 +37,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 item.appendChild(filenameDisplay);
 
                 gallery.appendChild(item);
+
+                // Event listener para doble clic en la imagen
+                item.addEventListener('dblclick', () => {
+                    fullImage.src = item.dataset.imageUrl;
+                    imageModal.style.display = 'flex'; // Mostrar el modal
+                });
             });
             // Aplicar el estado inicial del checkbox después de cargar las imágenes
             if (!toggleNamesCheckbox.checked) {
@@ -66,6 +79,17 @@ document.addEventListener('DOMContentLoaded', () => {
             gallery.classList.add('hide-filenames');
         } else {
             gallery.classList.remove('hide-filenames');
+        }
+    });
+
+    // Event listeners para el modal
+    closeButton.addEventListener('click', () => {
+        imageModal.style.display = 'none';
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && imageModal.style.display === 'flex') {
+            imageModal.style.display = 'none';
         }
     });
 

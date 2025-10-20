@@ -27,6 +27,8 @@ app.get('/api/images', (req, res) => {
             return res.status(500).json({ error: 'No se pudo leer el directorio de imágenes.' });
         }
         const imageFiles = files.filter(file => /\.(jpg|jpeg|png|gif)$/i.test(file));
+        console.log('Received dirPath:', dirPath);
+        console.log('Found imageFiles:', imageFiles);
         imageFiles.sort((a, b) => {
             const numA = parseInt(a.match(/^(\d+)/)?.[1] || '0', 10);
             const numB = parseInt(b.match(/^(\d+)/)?.[1] || '0', 10);
